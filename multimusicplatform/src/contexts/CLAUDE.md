@@ -53,7 +53,7 @@ Do not reorder. `HubProvider` calls `useAuth()` internally — it must be nested
 
 **`isPlaying`:** Set by `UnifiedMusicPlayer` via `onPlayerStateChange` prop → `setIsPlaying`. Read by `AppLayout` for the mobile mini-player play/pause icon.
 
-**`activePlaylist`:** Set by `LeftSidebar.handlePlaylistSelect()` when a user clicks a playlist. `search/page.tsx` watches `activePlaylist` changes to load playlist tracks.
+**`activePlaylist`:** Set by `LeftSidebar.handlePlaylistSelect()` when a user clicks a playlist. `HubContext` itself loads `playlistTracks` in an effect keyed on `activePlaylist?.id`; `reloadActivePlaylistTracks()` is a fire-signal (version counter) to force a reload for the same playlist — used by the library page Refresh button and `LeftSidebar.handlePlaylistRefresh`.
 
 **`playlistTrackIds`:** Maps MMP `playlistId → Set<trackId>` (prefixed, e.g. `"spotify-3n3Pp..."`). Used for duplicate detection when adding tracks to MMP playlists. Updated by `search/page.tsx` and `LeftSidebar` after mutations.
 

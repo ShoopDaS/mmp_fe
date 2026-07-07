@@ -29,7 +29,7 @@ Multi-step wizard modal for importing a platform playlist into an MMP playlist. 
 
 | Interaction | Component type | Trigger |
 |---|---|---|
-| Edit existing MMP playlist (name/desc/cover) | `PlaylistEditSidebar` (right-side drawer, `translate-x` toggle) | ✏️ button in `search/page.tsx` playlist header |
+| Edit existing MMP playlist (name/desc/cover) | `PlaylistEditSidebar` (right-side drawer, `translate-x` toggle) | Edit button in `app/library/page.tsx` playlist header |
 | Create new MMP playlist | `CreatePlaylistModal` (center modal, z-100) | `+` button in `CustomPlaylistSection` header |
 | Import platform playlist → MMP playlist | Inline via `PlaylistItem` import dropdown + `LeftSidebar.handleImportToPlaylist` | Download icon in `PlaylistItem` |
 
@@ -41,7 +41,7 @@ Multi-step wizard modal for importing a platform playlist into an MMP playlist. 
 |---|---|---|
 | Create playlist | `LeftSidebar.handleCreatePlaylist` | Re-fetches list from API → `setCustomPlaylists` (HubContext) |
 | Delete playlist | `CustomPlaylistSection.handleDelete` | Filters local array → `onPlaylistsChange` → HubContext |
-| Edit playlist metadata | `PlaylistEditSidebar.handleSave` | Optimistic update via `onSave` prop → `search/page.tsx` updates HubContext |
+| Edit playlist metadata | `PlaylistEditSidebar.handleSave` | Optimistic update via `onSave` prop → `app/library/page.tsx` updates HubContext |
 | Import tracks | `LeftSidebar.handleImportToPlaylist` | `setCustomPlaylists` (updates `trackCount`), `setPlaylistTrackIds` |
 | Remove track from playlist | `search/page.tsx` `handleRemoveFromPlaylist` | Updates local `playlistTracks` state + HubContext `customPlaylists` trackCount |
 | Reorder tracks | `search/page.tsx` `handleReorderTracks` | Updates local `playlistTracks` state, calls `apiClient.reorderCustomPlaylistTracks` |

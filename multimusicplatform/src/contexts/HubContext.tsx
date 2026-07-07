@@ -70,6 +70,7 @@ interface HubContextType {
 
   playlistTracks: CustomTrackItem[];
   isLoadingPlaylistTracks: boolean;
+  reloadActivePlaylistTracks: () => void;
 
   // Platform playlist state (for ContextMenu "Add to Platform Playlist")
   ownedPlatformPlaylists: OwnedPlatformPlaylists;
@@ -100,6 +101,7 @@ export function HubProvider({ children }: { children: ReactNode }) {
 
   const [playlistTracks, setPlaylistTracks] = useState<CustomTrackItem[]>([]);
   const [isLoadingPlaylistTracks, setIsLoadingPlaylistTracks] = useState(false);
+  const [playlistTracksVersion, setPlaylistTracksVersion] = useState(0);
 
   // Platform playlist state
   const [ownedPlatformPlaylists, setOwnedPlatformPlaylists] = useState<OwnedPlatformPlaylists>({});
@@ -111,6 +113,7 @@ export function HubProvider({ children }: { children: ReactNode }) {
   const [isPlaying, setIsPlaying] = useState(false);
 
   const triggerTogglePlay = useCallback(() => setGlobalPlayToggle(p => p + 1), []);
+  const reloadActivePlaylistTracks = useCallback(() => setPlaylistTracksVersion(v => v + 1), []);
 
   const loadPlatformTokens = useCallback(async () => {
     if (!isAuthenticated) return;
@@ -181,7 +184,7 @@ export function HubProvider({ children }: { children: ReactNode }) {
     };
     load();
     return () => { cancelled = true; };
-  }, [activePlaylist?.id]);
+  }, [activePlaylist?.id, playlistTracksVersion]);
 
   // Load track IDs for Stave playlists (for duplicate detection in ContextMenu)
   const requestPlaylistTrackIds = useCallback(async (playlistIds: string[]) => {
@@ -252,7 +255,7 @@ export function HubProvider({ children }: { children: ReactNode }) {
       customPlaylists, setCustomPlaylists,
       activePlaylist, setActivePlaylist,
       playlistTrackIds, setPlaylistTrackIds, requestPlaylistTrackIds,
-      playlistTracks, isLoadingPlaylistTracks,
+      playlistTracks, isLoadingPlaylistTracks, reloadActivePlaylistTracks,
       ownedPlatformPlaylists, requestOwnedPlatformPlaylists,
       platformPlaylistTrackIds, setPlatformPlaylistTrackIds, addToPlatformPlaylist,
       globalPlayToggle, triggerTogglePlay,
