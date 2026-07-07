@@ -32,11 +32,12 @@ export default function LeftSidebar() {
   const router = useRouter();
   const { logout } = useAuth();
   
-  const { 
-    spotifyToken, youtubeToken, soundcloudToken, 
-    customPlaylists, setCustomPlaylists, 
-    activePlaylist, setActivePlaylist, 
-    playlistTrackIds, setPlaylistTrackIds 
+  const {
+    spotifyToken, youtubeToken, soundcloudToken,
+    customPlaylists, setCustomPlaylists,
+    activePlaylist, setActivePlaylist,
+    playlistTrackIds, setPlaylistTrackIds,
+    reloadActivePlaylistTracks
   } = useHub();
   
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
@@ -65,6 +66,10 @@ export default function LeftSidebar() {
       await apiClient.refreshPlaylist(playlist.platform as any, playlist.id);
     }
     setActivePlaylist({ ...playlist });
+    // Same id doesn't retrigger the HubContext track-loading effect — force it
+    if (activePlaylist?.id === playlist.id) {
+      reloadActivePlaylistTracks();
+    }
   };
 
   const handleCreatePlaylist = useCallback(async (name: string, description: string, coverImage: string) => {

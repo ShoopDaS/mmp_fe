@@ -1,10 +1,11 @@
 'use client';
 
-import { useCallback } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useHub } from '@/contexts/HubContext';
 import { useQueue } from '@/hooks/useQueue';
 import { CustomPlaylist } from '@/types/playlist';
 import TrackList from '@/components/music/TrackList';
+import PlaylistEditSidebar from '@/components/playlists/PlaylistEditSidebar';
 import { apiClient } from '@/lib/api';
 
 /* ── Cassette SVG Icon ─────────────────────────────────────── */
@@ -98,6 +99,9 @@ function PlaylistHeaderCard({
   trackCount,
   platform,
   onPlayAll,
+  onEdit,
+  onRefresh,
+  isRefreshing,
 }: {
   name: string;
   description?: string;
@@ -106,6 +110,9 @@ function PlaylistHeaderCard({
   trackCount: number;
   platform: string;
   onPlayAll?: () => void;
+  onEdit?: () => void;
+  onRefresh?: () => void;
+  isRefreshing?: boolean;
 }) {
   const isStave = platform === 'mmp';
 
@@ -145,12 +152,16 @@ function PlaylistHeaderCard({
             ▶ Play All
           </button>
           {isStave ? (
-            <button className="border border-amber text-amber font-condensed text-xs tracking-wider uppercase px-4 py-2 hover:bg-amber/10 transition-colors">
+            <button onClick={onEdit} className="border border-amber text-amber font-condensed text-xs tracking-wider uppercase px-4 py-2 hover:bg-amber/10 transition-colors">
               Edit
             </button>
           ) : (
-            <button className="border border-warm text-muted font-condensed text-xs tracking-wider uppercase px-4 py-2 hover:text-cream transition-colors">
-              Refresh
+            <button
+              onClick={onRefresh}
+              disabled={isRefreshing}
+              className="border border-warm text-muted font-condensed text-xs tracking-wider uppercase px-4 py-2 hover:text-cream transition-colors disabled:opacity-50 disabled:hover:text-muted"
+            >
+              {isRefreshing ? 'Refreshing…' : 'Refresh'}
             </button>
           )}
         </div>
@@ -163,7 +174,8 @@ function PlaylistHeaderCard({
 
 export default function LibraryPage() {
   const {
-    activePlaylist, playlistTracks, isLoadingPlaylistTracks,
+    activePlaylist, setActivePlaylist,
+    playlistTracks, isLoadingPlaylistTracks, reloadActivePlaylistTracks,
     customPlaylists, setCustomPlaylists,
     triggerTogglePlay, isPlaying,
   } = useHub();
@@ -172,6 +184,14 @@ export default function LibraryPage() {
 
   const isStave = activePlaylist?.platform === 'mmp';
   const mode = isStave ? 'library' : 'library-platform';
+
+  const [isEditOpen, setIsEditOpen] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+
+  // Close the edit sidebar when switching playlists
+  useEffect(() => {
+    setIsEditOpen(false);
+  }, [activePlaylist?.id]);
 
   // Map CustomTrackItem[] → Track[] for TrackList
   const tracks = playlistTracks.map((t: any) => ({
@@ -221,6 +241,30 @@ export default function LibraryPage() {
     apiClient.removeTrackFromCustomPlaylist(activePlaylist.id, trackId);
   }, [activePlaylist, isStave, setCustomPlaylists]);
 
+  const handleSavePlaylist = useCallback((updated: CustomPlaylist) => {
+    setCustomPlaylists((prev: CustomPlaylist[]) =>
+      prev.map(p => p.playlistId === updated.playlistId ? updated : p)
+    );
+    if (activePlaylist && activePlaylist.id === updated.playlistId && activePlaylist.name !== updated.name) {
+      setActivePlaylist({ ...activePlaylist, name: updated.name });
+    }
+  }, [activePlaylist, setActivePlaylist, setCustomPlaylists]);
+
+  const handleRefresh = useCallback(async () => {
+    if (!activePlaylist || activePlaylist.platform === 'mmp' || isRefreshing) return;
+    setIsRefreshing(true);
+    try {
+      if (activePlaylist.platform === 'youtube' || activePlaylist.platform === 'soundcloud') {
+        const response = await apiClient.refreshPlaylist(activePlaylist.platform, activePlaylist.id);
+        if (!response.error && response.data?.playlist) {
+          setActivePlaylist(response.data.playlist);
+        }
+      }
+    } catch { /* fall through to client-side track reload */ }
+    reloadActivePlaylistTracks();
+    setIsRefreshing(false);
+  }, [activePlaylist, isRefreshing, setActivePlaylist, reloadActivePlaylistTracks]);
+
 
   if (!activePlaylist) {
     return <EmptyLibraryState />;
@@ -229,14 +273,12 @@ export default function LibraryPage() {
   // For Stave playlists, pull description & coverImage from customPlaylists
   let description: string | undefined;
   let coverEmoji: string | undefined;
-  if (isStave) {
-    const match: CustomPlaylist | undefined = customPlaylists.find(
-      (cp) => cp.playlistId === activePlaylist.id
-    );
-    if (match) {
-      description = match.description || undefined;
-      coverEmoji = match.coverImage || undefined;
-    }
+  const editingPlaylist: CustomPlaylist | undefined = isStave
+    ? customPlaylists.find((cp) => cp.playlistId === activePlaylist.id)
+    : undefined;
+  if (editingPlaylist) {
+    description = editingPlaylist.description || undefined;
+    coverEmoji = editingPlaylist.coverImage || undefined;
   }
 
   return (
@@ -249,7 +291,19 @@ export default function LibraryPage() {
         trackCount={activePlaylist.trackCount}
         platform={activePlaylist.platform}
         onPlayAll={handlePlayAll}
+        onEdit={editingPlaylist ? () => setIsEditOpen(true) : undefined}
+        onRefresh={handleRefresh}
+        isRefreshing={isRefreshing}
       />
+
+      {editingPlaylist && (
+        <PlaylistEditSidebar
+          playlist={editingPlaylist}
+          isOpen={isEditOpen}
+          onClose={() => setIsEditOpen(false)}
+          onSave={handleSavePlaylist}
+        />
+      )}
 
       {isLoadingPlaylistTracks ? (
         <LoadingSkeleton />
